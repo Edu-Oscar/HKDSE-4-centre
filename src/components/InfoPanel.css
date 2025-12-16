@@ -1,0 +1,149 @@
+.info-panel.glass {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s ease;
+}
+
+.panel-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 12px;
+    padding: 1rem;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.8);
+}
+
+/* Vertex Cards */
+.vertex-card {
+    text-align: center;
+}
+
+.vertex-card .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    align-items: center;
+    background: rgba(238, 242, 255, 0.6);
+    /* Indigo tint */
+    border-color: rgba(199, 210, 254, 0.4);
+}
+
+.angle-card .angle-label {
+    font-size: 0.875rem;
+    color: #4338ca;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.angle-card .angle-value {
+    font-family: 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
+    color: #312e81;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.summary {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 0.75rem;
+}
+
+.triangle-type {
+    text-align: center;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #334155;
+}
+
+.type-badge {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    background: #e0e7ff;
+    color: #4338ca;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-left: 0.5rem;
+}
+
+/* Center Cards */
+.center-card {
+    cursor: pointer;
+    border-left: 4px solid #cbd5e1;
+    padding-left: 1rem;
+}
+
+.center-card.expanded {
+    border-left-color: #6366f1;
+    /* Indigo-500 */
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.center-title {
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.center-coord {
+    font-family: 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
+    font-size: 0.875rem;
+    color: #475569;
+}
+
+.center-desc {
+    font-size: 0.875rem;
+    color: #475569;
+    margin-bottom: 0.25rem;
+}
+
+.center-prop {
+    font-size: 0.75rem;
+    color: #64748b;
+    font-style: italic;
+}
+
+.center-equation {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #e2e8f0;
+    font-size: 0.875rem;
+    color: #334155;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.placeholder {
+    text-align: center;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 2rem;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

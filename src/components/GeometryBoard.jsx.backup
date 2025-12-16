@@ -1,0 +1,357 @@
+import React, { useRef, useState, useEffect } from 'react';
+import {
+    calculateCentroid,
+    calculateCircumcenter,
+    calculateIncenter,
+    calculateOrthocenter,
+    calculateAngles,
+    midpoint,
+    getAltitudeFoot,
+    getAngleBisectorFoot
+} from '../utils/geometry';
+
+const GeometryBoard = ({ vertices, setVertices, activeCenters }) => {
+    const svgRef = useRef(null);
+    const [dragging, setDragging] = useState(null);
+    newVertices[editingVertex] = { x: svgX, y: svgY };
+    setVertices(newVertices);
+}
+setEditingVertex(null);
+        }
+    };
+
+const handleCoordCancel = () => {
+    setEditingVertex(null);
+};
+
+const handleMouseMove = (e) => {
+    if (dragging === null) return;
+
+    const svg = svgRef.current;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+
+    const newVertices = [...vertices];
+    // Constrain to bounds (optional but good for UX)
+    newVertices[dragging] = { x: svgP.x, y: svgP.y };
+    setVertices(newVertices);
+};
+
+const handleMouseUp = () => {
+    setDragging(null);
+};
+
+// Touch support
+const handleTouchStart = (index) => (e) => {
+    e.preventDefault();
+    setDragging(index);
+};
+
+const handleTouchMove = (e) => {
+    if (dragging === null) return;
+    e.preventDefault(); // Prevent scrolling
+    const touch = e.touches[0];
+    const svg = svgRef.current;
+    const pt = svg.createSVGPoint();
+    pt.x = touch.clientX;
+    pt.y = touch.clientY;
+    const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+
+    const newVertices = [...vertices];
+    newVertices[dragging] = { x: svgP.x, y: svgP.y };
+    setVertices(newVertices);
+};
+
+// Calculations
+const [A, B, C] = vertices;
+
+// Centroid (G) - Medians
+const centroid = activeCenters.centroid ? calculateCentroid(A, B, C) : null;
+const midBC = midpoint(B, C);
+const midAC = midpoint(A, C);
+const midAB = midpoint(A, B);
+
+// Circumcenter (O) - Perpendicular Bisectors
+const circum = activeCenters.circumcenter ? calculateCircumcenter(A, B, C) : null;
+
+// Incenter (I) - Angle Bisectors
+const incenter = activeCenters.incenter ? calculateIncenter(A, B, C) : null;
+const bisectA = getAngleBisectorFoot(A, B, C);
+const bisectB = getAngleBisectorFoot(B, A, C);
+const bisectC = getAngleBisectorFoot(C, A, B);
+
+// Orthocenter (H) - Altitudes
+const orthocenter = activeCenters.orthocenter ? calculateOrthocenter(A, B, C) : null;
+const altA = getAltitudeFoot(A, B, C);
+const altB = getAltitudeFoot(B, A, C);
+const altC = getAltitudeFoot(C, A, B);
+
+// Helper to draw infinite lines for perpendicular bisectors (clamped to view)
+// For simplicity in this educational tool, drawing the segment from midpoint to circumcenter 
+// or extending it a bit is often clearer than full infinite lines which clutter.
+// However, standard is usually the full line. Let's draw a long segment through the midpoint.
+const drawPerpBisector = (mid, p1, p2) => {
+    // Vector along the side
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    // Perpendicular vector (-dy, dx)
+    const pdx = -dy;
+    const pdy = dx;
+
+    // Scale it to be long enough
+    const scale = 1000;
+    return (
+        <line
+            x1={mid.x - pdx * scale} y1={mid.y - pdy * scale}
+            x2={mid.x + pdx * scale} y2={mid.y + pdy * scale}
+            stroke="#10b981" strokeWidth="1" strokeDasharray="5,5" opacity="0.6"
+        />
+    );
+};
+
+
+// Helper to draw angle arc
+const drawAngleArc = (vertex, p1, p2, angle, vertexLabel) => {
+    const radius = 30;
+
+    // Calculate angles from vertex to p1 and p2
+    const angle1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x) * (180 / Math.PI);
+    const angle2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x) * (180 / Math.PI);
+
+    // Determine sweep direction
+    let startAngle = angle1;
+    let endAngle = angle2;
+
+    // Normalize to ensure we draw the smaller arc
+    let angleDiff = endAngle - startAngle;
+    if (angleDiff > 180) angleDiff -= 360;
+    if (angleDiff < -180) angleDiff += 360;
+
+    const largeArc = Math.abs(angleDiff) > 180 ? 1 : 0;
+    const sweepFlag = angleDiff > 0 ? 1 : 0;
+
+    // Calculate arc endpoints
+    const x1 = vertex.x + radius * Math.cos(startAngle * Math.PI / 180);
+    const y1 = vertex.y + radius * Math.sin(startAngle * Math.PI / 180);
+    const x2 = vertex.x + radius * Math.cos(endAngle * Math.PI / 180);
+    const y2 = vertex.y + radius * Math.sin(endAngle * Math.PI / 180);
+
+    // Label position (middle of arc, inside the triangle to avoid overlap)
+    const midAngle = startAngle + angleDiff / 2;
+    // Use shorter radius for label to place it inside the angle
+    const labelRadius = radius - 10;
+    const labelX = vertex.x + labelRadius * Math.cos(midAngle * Math.PI / 180);
+    const labelY = vertex.y + labelRadius * Math.sin(midAngle * Math.PI / 180);
+
+    return (
+        <>
+            <path
+                d={`M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} ${sweepFlag} ${x2} ${y2}`}
+                fill="none"
+                stroke="#6366f1"
+                strokeWidth="2"
+                opacity="0.7"
+            />
+            <text
+                x={labelX}
+                y={labelY}
+                fill="#4f46e5"
+                fontSize="11"
+                fontWeight="bold"
+                textAnchor="middle"
+                dominantBaseline="middle"
+            >
+                {angle.toFixed(0)}°
+            </text>
+        </>
+    );
+};
+
+// Calculate angles
+const { angleA, angleB, angleC } = calculateAngles(A, B, C);
+
+return (
+    <div className="relative w-full h-full bg-white rounded-xl shadow-inner overflow-hidden touch-none">
+        <svg
+            ref={svgRef}
+            viewBox="0 0 800 600"
+            className="w-full h-full cursor-crosshair"
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleMouseUp}
+        >
+            <defs>
+                <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="1" dy="1" stdDeviation="2" floodOpacity="0.3" />
+                </filter>
+            </defs>
+
+            {/* Grid / Axes (Optional, keeping it clean for now) */}
+
+            {/* --- LAYERS --- */}
+
+            {/* 1. Centroid Layer (Medians) */}
+            {activeCenters.centroid && (
+                <g className="text-orange-500">
+                    <line x1={A.x} y1={A.y} x2={midBC.x} y2={midBC.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <line x1={B.x} y1={B.y} x2={midAC.x} y2={midAC.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <line x1={C.x} y1={C.y} x2={midAB.x} y2={midAB.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <circle cx={centroid.x} cy={centroid.y} r="5" fill="currentColor" />
+                    <text x={centroid.x + 10} y={centroid.y - 10} fill="currentColor" fontWeight="bold">G (重心)</text>
+                </g>
+            )}
+
+            {/* 2. Circumcenter Layer */}
+            {activeCenters.circumcenter && circum && circum.center && (
+                <g className="text-emerald-500">
+                    {drawPerpBisector(midAB, A, B)}
+                    {drawPerpBisector(midBC, B, C)}
+                    {drawPerpBisector(midAC, A, C)}
+                    <circle cx={circum.center.x} cy={circum.center.y} r={circum.radius} fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    <circle cx={circum.center.x} cy={circum.center.y} r="5" fill="currentColor" />
+                    <text x={circum.center.x + 10} y={circum.center.y - 10} fill="currentColor" fontWeight="bold">O (外心)</text>
+                </g>
+            )}
+
+            {/* 3. Incenter Layer */}
+            {activeCenters.incenter && incenter && (
+                <g className="text-blue-500">
+                    <line x1={A.x} y1={A.y} x2={bisectA.x} y2={bisectA.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <line x1={B.x} y1={B.y} x2={bisectB.x} y2={bisectB.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <line x1={C.x} y1={C.y} x2={bisectC.x} y2={bisectC.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <circle cx={incenter.center.x} cy={incenter.center.y} r={incenter.radius} fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    <circle cx={incenter.center.x} cy={incenter.center.y} r="5" fill="currentColor" />
+                    <text x={incenter.center.x + 10} y={incenter.center.y - 10} fill="currentColor" fontWeight="bold">I (內心)</text>
+                </g>
+            )}
+
+            {/* 4. Orthocenter Layer */}
+            {activeCenters.orthocenter && orthocenter && (
+                <g className="text-purple-500">
+                    {/* Altitudes: Draw from vertex to foot, and extend if needed? Usually just vertex to opposite side is enough for definition, 
+                but for orthocenter outside, we need lines. Let's draw lines extending a bit. */}
+                    <line x1={A.x} y1={A.y} x2={altA.x} y2={altA.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <line x1={B.x} y1={B.y} x2={altB.x} y2={altB.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+                    <line x1={C.x} y1={C.y} x2={altC.x} y2={altC.y} stroke="currentColor" strokeWidth="1.5" strokeDasharray="4,4" />
+
+                    {/* Visual extension for obtuse triangles where H is outside */}
+                    <line x1={A.x} y1={A.y} x2={orthocenter.x} y2={orthocenter.y} stroke="currentColor" strokeWidth="0.5" strokeDasharray="2,2" opacity="0.5" />
+                    <line x1={B.x} y1={B.y} x2={orthocenter.x} y2={orthocenter.y} stroke="currentColor" strokeWidth="0.5" strokeDasharray="2,2" opacity="0.5" />
+                    <line x1={C.x} y1={C.y} x2={orthocenter.x} y2={orthocenter.y} stroke="currentColor" strokeWidth="0.5" strokeDasharray="2,2" opacity="0.5" />
+
+                    <circle cx={orthocenter.x} cy={orthocenter.y} r="5" fill="currentColor" />
+                    <text x={orthocenter.x + 10} y={orthocenter.y - 10} fill="currentColor" fontWeight="bold">H (垂心)</text>
+                </g>
+            )}
+
+            {/* Angle Arcs */}
+            <g>
+                {drawAngleArc(A, B, C, angleA, 'A')}
+                {drawAngleArc(B, C, A, angleB, 'B')}
+                {drawAngleArc(C, A, B, angleC, 'C')}
+            </g>
+
+            {/* Triangle Edges */}
+            <polygon
+                points={`${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}`}
+                fill="none"
+                stroke="#334155"
+                strokeWidth="3"
+                strokeLinejoin="round"
+            />
+
+            {/* Vertices */}
+            {vertices.map((v, i) => {
+                // Better label positioning for each vertex
+                const labelOffsets = [
+                    { x: 0, y: -20 },      // A: above
+                    { x: -25, y: 5 },      // B: left
+                    { x: 15, y: 5 }        // C: right
+                ];
+                const offset = labelOffsets[i];
+
+                return (
+                    <g
+                        key={i}
+                        onMouseDown={handleMouseDown(i)}
+                        onDoubleClick={handleVertexClick(i)}
+                        onTouchStart={handleTouchStart(i)}
+                        className="cursor-move"
+                        style={{ touchAction: 'none' }}
+                    >
+                        <circle cx={v.x} cy={v.y} r="15" fill="transparent" /> {/* Hit area */}
+                        <circle cx={v.x} cy={v.y} r="6" fill="#f8fafc" stroke="#0f172a" strokeWidth="2" />
+                        <text
+                            x={v.x + offset.x}
+                            y={v.y + offset.y}
+                            className="select-none"
+                            fill="#0f172a"
+                            fontSize="16"
+                            fontWeight="bold"
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                        >
+                            {String.fromCharCode(65 + i)}
+                        </text>
+                    </g>
+                );
+            })}
+
+        </svg>
+
+        {/* Coordinate Input Modal */}
+        {editingVertex !== null && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 z-50">
+                <div className="bg-white rounded-lg shadow-xl p-6 w-80" onClick={(e) => e.stopPropagation()}>
+                    <h3 className="text-lg font-bold text-slate-800 mb-4">
+                        編輯頂點 {String.fromCharCode(65 + editingVertex)} 座標
+                    </h3>
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">X 座標</label>
+                            <input
+                                type="number"
+                                value={tempCoords.x}
+                                onChange={(e) => setTempCoords({ ...tempCoords, x: e.target.value })}
+                                className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                autoFocus
+                                onKeyDown={(e) => e.key === 'Enter' && handleCoordSubmit()}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Y 座標</label>
+                            <input
+                                type="number"
+                                value={tempCoords.y}
+                                onChange={(e) => setTempCoords({ ...tempCoords, y: e.target.value })}
+                                className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                onKeyDown={(e) => e.key === 'Enter' && handleCoordSubmit()}
+                            />
+                        </div>
+                    </div>
+                    <div className="flex gap-3 mt-6">
+                        <button
+                            onClick={handleCoordCancel}
+                            className="flex-1 px-4 py-2 bg-slate-200 text-slate-700 rounded-md hover:bg-slate-300 transition-colors"
+                        >
+                            取消
+                        </button>
+                        <button
+                            onClick={handleCoordSubmit}
+                            className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
+                        >
+                            確定
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
+    </div>
+);
+};
+
+export default GeometryBoard;
